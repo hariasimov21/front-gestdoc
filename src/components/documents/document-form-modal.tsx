@@ -1,14 +1,16 @@
 
 'use client';
 
-import { useEffect, useActionState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useFormStatus } from 'react-dom';
+import { useRouter } from 'next/navigation';
+import { authorizeDocumentUpload, confirmDocumentUpload } from '@/app/documents/direct-upload';
 import { Loader2, CalendarIcon, FileUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, isValid } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 import {
   Dialog,
@@ -31,8 +33,7 @@ import { Button } from '@/components/ui/button';
 import { Combobox } from '../ui/combobox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { cn } from '@/lib/utils';
-import { createDocument, updateDocument } from '@/app/documents/actions';
+import { updateDocument } from '@/app/documents/actions';
 import { DocumentColumn } from './columns';
 
 type Property = {
@@ -45,7 +46,7 @@ type DocumentType = {
     nombre_tipo_documento: string;
 };
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MiB
 
 const createFormSchema = z.object({
   id_propiedad: z.string().min(1, 'La propiedad es requerida.'),
@@ -53,7 +54,7 @@ const createFormSchema = z.object({
   fecha_vencimiento: z.date({ required_error: 'La fecha de vencimiento es requerida.' }),
   file: z.any()
     .refine((files) => files?.length > 0, 'El archivo es requerido.')
-    .refine((files) => files?.[0]?.size <= MAX_FILE_SIZE, `El tamaño máximo del archivo es 5MB.`),
+    .refine((files) => files?.[0]?.size <= MAX_FILE_SIZE, `El tamaño máximo del archivo es 25MB.`),
 });
 
 const updateFormSchema = z.object({
@@ -62,7 +63,7 @@ const updateFormSchema = z.object({
     fecha_vencimiento: z.date({ required_error: 'La fecha de vencimiento es requerida.' }),
     file: z.any()
       .optional()
-      .refine((files) => !files || files.length === 0 || files?.[0]?.size <= MAX_FILE_SIZE, `El tamaño máximo del archivo es 5MB.`),
+      .refine((files) => !files || files.length === 0 || files?.[0]?.size <= MAX_FILE_SIZE, `El tamaño máximo del archivo es 25MB.`),
 });
 
 
@@ -83,6 +84,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
 }) => {
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   
   const isEditing = !!initialData;
   const title = isEditing ? 'Editar Documento' : 'Subir Documento';
@@ -108,24 +110,61 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
 
   const fileRef = form.register('file');
 
-  const action = isEditing ? updateDocument : createDocument;
-  const [state, formAction] = useActionState(action, { error: undefined });
+  const [pending, setPending] = useState(false);
+  const router = useRouter();
+  const submitting = useRef(false);
 
-  useEffect(() => {
-    if (state?.error) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: state.error,
-      });
-    } else if (state?.success) {
+  const submit = form.handleSubmit(async values => {
+    if (submitting.current) return;
+    submitting.current = true;
+    setPending(true);
+    try {
+      const file: File | undefined = values.file?.[0];
+      if (file) {
+        const metadata = {
+          id_propiedad: Number(values.id_propiedad),
+          id_tipo_documento: Number(values.id_tipo_documento),
+          ...(initialData ? { id_documento: initialData.id_documento } : {}),
+          fecha_vencimiento: format(values.fecha_vencimiento, 'yyyy-MM-dd'),
+          name: file.name, size: file.size, contentType: file.type || 'application/octet-stream',
+        };
+        const authorization = await authorizeDocumentUpload(metadata);
+        if ('error' in authorization) throw new Error(authorization.error);
+        let uploaded: Response;
+        try {
+          uploaded = await fetch(authorization.url, {
+            method: 'PUT', headers: { 'Content-Type': metadata.contentType }, body: file,
+            credentials: 'omit', signal: AbortSignal.timeout(600000),
+          });
+        } catch {
+          throw new Error('No se pudo subir a Cloudflare. Revisa tu conexión y la configuración CORS del bucket.');
+        }
+        if (!uploaded.ok) throw new Error(`Cloudflare rechazó la subida (${uploaded.status}). Vuelve a intentarlo.`);
+        const confirmation = await confirmDocumentUpload(authorization.token);
+        if ('error' in confirmation) throw new Error(confirmation.error);
+      } else if (initialData) {
+        // Metadata-only edit: never send the file input through a Server Action.
+        const data = new FormData();
+        data.set('id_documento', String(initialData.id_documento));
+        data.set('id_propiedad', values.id_propiedad);
+        data.set('id_tipo_documento', values.id_tipo_documento);
+        data.set('fecha_vencimiento', format(values.fecha_vencimiento, 'yyyy-MM-dd'));
+        const result = await updateDocument({}, data);
+        if (result.error) throw new Error(result.error);
+      } else { throw new Error('Selecciona un archivo.'); }
       toast({ title: `Documento ${isEditing ? 'actualizado' : 'creado'} con éxito.` });
-      handleClose();
-    }
-  }, [state, isEditing, toast]);
-
+      form.reset();
+      onClose();
+      router.refresh();
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'No se pudo guardar el documento',
+        description: error instanceof Error ? error.message : 'Vuelve a intentarlo.' });
+    } finally { submitting.current = false; setPending(false); }
+  });
 
   const handleClose = () => {
+    if (submitting.current) return;
+    setCalendarOpen(false);
     form.reset();
     onClose();
   };
@@ -140,7 +179,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
         <Form {...form}>
           <form 
             ref={formRef}
-            action={formAction} 
+            onSubmit={submit}
             className="space-y-4"
             encType="multipart/form-data"
           >
@@ -193,35 +232,60 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
               render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel>Fecha de Vencimiento</FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant={"outline"}
-                          className={cn(
-                            "w-full pl-3 text-left font-normal",
-                            !field.value && "text-muted-foreground"
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, "PPP")
-                          ) : (
-                            <span>Selecciona una fecha</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={field.onChange}
-                        initialFocus
+                  <div className="flex items-center gap-2">
+                    <FormControl>
+                      <Input
+                        type="date"
+                        name={field.name}
+                        ref={field.ref}
+                        onBlur={field.onBlur}
+                        disabled={pending}
+                        min="1900-01-01"
+                        max="2100-12-31"
+                        value={field.value && isValid(field.value) ? format(field.value, 'yyyy-MM-dd') : ''}
+                        onChange={event => {
+                          const date = event.target.value ? parseISO(event.target.value) : undefined;
+                          field.onChange(date && isValid(date) ? date : undefined);
+                        }}
+                        className="flex-1"
                       />
-                    </PopoverContent>
-                  </Popover>
-                  <input type="hidden" name="fecha_vencimiento" value={field.value?.toISOString() ?? ''} />
+                    </FormControl>
+                    <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+                      <PopoverTrigger asChild>
+                        <Button type="button" variant="outline" size="icon" disabled={pending}
+                          aria-label="Abrir calendario de fecha de vencimiento">
+                          <CalendarIcon className="h-4 w-4" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="end">
+                        <Calendar
+                          mode="single"
+                          required
+                          locale={es}
+                          captionLayout="dropdown-buttons"
+                          fromYear={1900}
+                          toYear={2100}
+                          defaultMonth={field.value}
+                          selected={field.value}
+                          onSelect={date => {
+                            if (!date) return;
+                            field.onChange(date);
+                            field.onBlur();
+                            setCalendarOpen(false);
+                          }}
+                          classNames={{
+                            caption: 'flex justify-center pt-1 relative items-center gap-1 px-8',
+                            caption_label: 'sr-only',
+                            caption_dropdowns: 'flex gap-1',
+                            dropdown: 'rounded-md border border-input bg-background px-1 py-1 text-sm text-foreground',
+                            vhidden: 'sr-only',
+                          }}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Escribe la fecha o selecciónala en el calendario.</p>
                   <FormMessage />
                 </FormItem>
               )}
@@ -239,7 +303,8 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                         )}
                         <FormControl>
                             <Input 
-                                type="file" 
+                                type="file"
+                                disabled={pending}
                                 {...fileRef} 
                             />
                         </FormControl>
@@ -249,10 +314,10 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
             />
             
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={handleClose}>
+              <Button type="button" variant="outline" disabled={pending} onClick={handleClose}>
                 Cancelar
               </Button>
-              <SubmitButton label={actionLabel} />
+              <SubmitButton label={actionLabel} pending={pending} />
             </DialogFooter>
           </form>
         </Form>
@@ -261,8 +326,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
   );
 };
 
-function SubmitButton({ label }: { label: string }) {
-  const { pending } = useFormStatus();
+function SubmitButton({ label, pending }: { label: string; pending: boolean }) {
   return (
     <Button type="submit" disabled={pending}>
       {pending ? <Loader2 className="animate-spin mr-2" /> : <FileUp className="mr-2" />}

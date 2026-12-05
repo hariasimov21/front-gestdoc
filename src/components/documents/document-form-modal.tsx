@@ -7,10 +7,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useRouter } from 'next/navigation';
 import { authorizeDocumentUpload, confirmDocumentUpload } from '@/app/documents/direct-upload';
-import { Loader2, CalendarIcon, FileUp } from 'lucide-react';
+import { Loader2, FileUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format, parseISO, isValid } from 'date-fns';
-import { es } from 'date-fns/locale';
 
 import {
   Dialog,
@@ -31,8 +30,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '../ui/combobox';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
 import { updateDocument } from '@/app/documents/actions';
 import { DocumentColumn } from './columns';
 
@@ -84,7 +81,6 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
 }) => {
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
-  const [calendarOpen, setCalendarOpen] = useState(false);
   
   const isEditing = !!initialData;
   const title = isEditing ? 'Editar Documento' : 'Subir Documento';
@@ -164,7 +160,6 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
 
   const handleClose = () => {
     if (submitting.current) return;
-    setCalendarOpen(false);
     form.reset();
     onClose();
   };
@@ -232,60 +227,23 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
               render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel>Fecha de Vencimiento</FormLabel>
-                  <div className="flex items-center gap-2">
-                    <FormControl>
-                      <Input
-                        type="date"
-                        name={field.name}
-                        ref={field.ref}
-                        onBlur={field.onBlur}
-                        disabled={pending}
-                        min="1900-01-01"
-                        max="2100-12-31"
-                        value={field.value && isValid(field.value) ? format(field.value, 'yyyy-MM-dd') : ''}
-                        onChange={event => {
-                          const date = event.target.value ? parseISO(event.target.value) : undefined;
-                          field.onChange(date && isValid(date) ? date : undefined);
-                        }}
-                        className="flex-1"
-                      />
-                    </FormControl>
-                    <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-                      <PopoverTrigger asChild>
-                        <Button type="button" variant="outline" size="icon" disabled={pending}
-                          aria-label="Abrir calendario de fecha de vencimiento">
-                          <CalendarIcon className="h-4 w-4" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="end">
-                        <Calendar
-                          mode="single"
-                          required
-                          locale={es}
-                          captionLayout="dropdown-buttons"
-                          fromYear={1900}
-                          toYear={2100}
-                          defaultMonth={field.value}
-                          selected={field.value}
-                          onSelect={date => {
-                            if (!date) return;
-                            field.onChange(date);
-                            field.onBlur();
-                            setCalendarOpen(false);
-                          }}
-                          classNames={{
-                            caption: 'flex justify-center pt-1 relative items-center gap-1 px-8',
-                            caption_label: 'sr-only',
-                            caption_dropdowns: 'flex gap-1',
-                            dropdown: 'rounded-md border border-input bg-background px-1 py-1 text-sm text-foreground',
-                            vhidden: 'sr-only',
-                          }}
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                  <p className="text-xs text-muted-foreground">Escribe la fecha o selecciónala en el calendario.</p>
+                  <FormControl>
+                    <Input
+                      type="date"
+                      name={field.name}
+                      ref={field.ref}
+                      onBlur={field.onBlur}
+                      disabled={pending}
+                      min="1900-01-01"
+                      max="2100-12-31"
+                      value={field.value && isValid(field.value) ? format(field.value, 'yyyy-MM-dd') : ''}
+                      onChange={event => {
+                        const date = event.target.value ? parseISO(event.target.value) : undefined;
+                        field.onChange(date && isValid(date) ? date : undefined);
+                      }}
+                    />
+                  </FormControl>
+                  <p className="text-xs text-muted-foreground">Escribe la fecha o selecciónala con el icono de calendario.</p>
                   <FormMessage />
                 </FormItem>
               )}

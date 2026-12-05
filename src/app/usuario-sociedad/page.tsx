@@ -1,5 +1,6 @@
 
 import { cookies } from 'next/headers';
+import { fetchAllPages } from '@/lib/fetch-all-pages';
 import { redirect } from 'next/navigation';
 import { UserSocietyClient } from '@/components/user-society/user-society-client';
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
@@ -28,62 +29,25 @@ type RawSociety = {
   nombre_sociedad: string;
 }
 
-type ApiResponse<T> = {
-  payload: {
-    datos: T;
-  };
-};
 
 // We will fetch all users for the association modal
 async function getUsers(token: string): Promise<User[]> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
   try {
-    const response = await fetch(`${API_URL}/usuario/listarUsuarios`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      cache: 'no-store',
-    });
-
-    if (!response.ok) {
-      console.error('Failed to fetch users:', await response.text());
-      return [];
-    }
-    const data: ApiResponse<any[]> = await response.json();
-    
-    const users = data.payload?.datos || [];
-    return users.map(user => ({ id_usuario: user.id_usuario, nombre: user.nombre }));
-
+    const rows = await fetchAllPages<User>(`${process.env.NEXT_PUBLIC_API_URL}/usuario/listarUsuarios`, token);
+    return rows.map((user) => ({ id_usuario: user.id_usuario, nombre: user.nombre }));
   } catch (error) {
-    console.error('Error fetching users:', error);
+    console.error('Failed to fetch users', error);
     return [];
   }
 }
 
 // We will fetch all societies for the dropdown
 async function getSocieties(token: string): Promise<Society[]> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
   try {
-    const response = await fetch(`${API_URL}/sociedad/listarSociedades`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      cache: 'no-store',
-    });
-
-    if (!response.ok) {
-      console.error('Failed to fetch societies:', await response.text());
-      return [];
-    }
-    
-    const data: { payload: { datos: RawSociety[] } } = await response.json();
-    const societies = data.payload?.datos || [];
-    return societies.map((society) => ({
-      id_sociedad: society.id_sociedad,
-      nombre: society.nombre_sociedad,
-    }));
+    const rows = await fetchAllPages<RawSociety>(`${process.env.NEXT_PUBLIC_API_URL}/sociedad/listarSociedades`, token);
+    return rows.map((society) => ({ id_sociedad: society.id_sociedad, nombre: society.nombre_sociedad }));
   } catch (error) {
-    console.error('Error fetching societies:', error);
+    console.error('Failed to fetch societies', error);
     return [];
   }
 }

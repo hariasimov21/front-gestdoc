@@ -1,5 +1,6 @@
 
 import { cookies } from 'next/headers';
+import { fetchAllPages } from '@/lib/fetch-all-pages';
 import { redirect } from 'next/navigation';
 import { LocalsClient } from '@/components/locals/locals-client';
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
@@ -33,55 +34,22 @@ type Property = {
   rol_propiedad: string;
 };
 
-type PaginatedApiResponse<T> = {
-  payload: {
-    datos: T;
-  };
-};
-
 async function getLocals(token: string): Promise<Local[]> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
-  const localEndpoints = ['/local/listarLocales', '/locales/listarlocales'];
-  const errors: string[] = [];
-
-  for (const endpoint of localEndpoints) {
-    const url = `${API_URL}${endpoint}`;
-    const response = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      cache: 'no-store',
-    });
-
-    if (!response.ok) {
-      errors.push(`${endpoint}: ${response.status}`);
-      continue;
-    }
-
-    const data: PaginatedApiResponse<Local[]> = await response.json();
-    return data.payload.datos || [];
+  try {
+    return await fetchAllPages<Local>(`${process.env.NEXT_PUBLIC_API_URL}/locales/listarlocales`, token);
+  } catch (error) {
+    console.error('Failed to fetch locals', error);
+    return [];
   }
-
-  console.error(`Failed to fetch locals (${errors.join(', ')})`);
-  return [];
 }
 
 async function getProperties(token: string): Promise<Property[]> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
-  const response = await fetch(`${API_URL}/propiedad/listarPropiedades`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    console.error('Failed to fetch properties');
+  try {
+    return await fetchAllPages<Property>(`${process.env.NEXT_PUBLIC_API_URL}/propiedad/listarPropiedades`, token);
+  } catch (error) {
+    console.error('Failed to fetch properties', error);
     return [];
   }
-
-  const data: PaginatedApiResponse<Property[]> = await response.json();
-  return data.payload.datos || [];
 }
 
 export default async function LocalsPage() {

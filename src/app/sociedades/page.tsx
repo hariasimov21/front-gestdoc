@@ -1,5 +1,6 @@
 
 import { cookies } from 'next/headers';
+import { fetchAllPages } from '@/lib/fetch-all-pages';
 import { redirect } from 'next/navigation';
 import { SocietiesClient } from '@/components/societies/societies-client';
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
@@ -23,33 +24,14 @@ type RawSociety = {
   nombre_sociedad: string;
 }
 
-type PaginatedApiResponse = {
-  payload: {
-    datos: RawSociety[]
-  };
-};
-
 async function getSocieties(token: string): Promise<Society[]> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
-  const response = await fetch(`${API_URL}/sociedad/listarSociedades`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    console.error('Failed to fetch societies');
+  try {
+    const rows = await fetchAllPages<RawSociety>(`${process.env.NEXT_PUBLIC_API_URL}/sociedad/listarSociedades`, token);
+    return rows.map((society) => ({ id_sociedad: society.id_sociedad, nombre: society.nombre_sociedad }));
+  } catch (error) {
+    console.error('Failed to fetch societies', error);
     return [];
   }
-  
-  const data: PaginatedApiResponse = await response.json();
-  // The backend response has "nombre_sociedad" but the rest of the app uses "nombre".
-  // We map it here for consistency.
-  return data.payload.datos.map((society: RawSociety) => ({
-    id_sociedad: society.id_sociedad,
-    nombre: society.nombre_sociedad,
-  }));
 }
 
 export default async function SocietiesPage() {

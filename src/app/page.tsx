@@ -24,7 +24,7 @@ type SummaryData = {
 
 type PaginatedLeaseResponse = {
     payload: {
-        datos: any[];
+        total: number;
     }
 }
 
@@ -52,7 +52,8 @@ async function getSummaryData(token: string): Promise<SummaryData> {
 async function getActiveLeasesCount(token: string): Promise<number> {
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
   try {
-    const response = await fetch(`${API_URL}/arriendo/getArriendos`, {
+    // limite=1: solo se necesita el total que calcula la API, no las filas.
+    const response = await fetch(`${API_URL}/arriendo/getArriendos?estado=activos&limite=1`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -63,8 +64,7 @@ async function getActiveLeasesCount(token: string): Promise<number> {
         return 0;
     }
     const data: PaginatedLeaseResponse = await response.json();
-    const leases = data.payload?.datos || []; 
-    return leases.filter(lease => lease.activo).length;
+    return data.payload?.total ?? 0;
   } catch (error) {
     console.error('Error fetching leases:', error);
     return 0;

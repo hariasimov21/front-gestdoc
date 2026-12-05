@@ -1,5 +1,6 @@
 
 import { cookies } from 'next/headers';
+import { fetchAllPages } from '@/lib/fetch-all-pages';
 import { redirect } from 'next/navigation';
 import { UsersClient } from '@/components/users/users-client';
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
@@ -40,51 +41,27 @@ type Role = {
   descripcion: string;
 };
 
-type PaginatedApiResponse<T> = {
-    payload: {
-        datos: T;
-    }
-}
-
 async function getUsers(token: string): Promise<RawUser[]> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
-  const response = await fetch(`${API_URL}/usuario/listarUsuarios`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    console.error('Failed to fetch users');
+  try {
+    return await fetchAllPages<RawUser>(`${process.env.NEXT_PUBLIC_API_URL}/usuario/listarUsuarios`, token);
+  } catch (error) {
+    console.error('Failed to fetch users', error);
     return [];
   }
-  const data: PaginatedApiResponse<RawUser[]> = await response.json();
-  return data.payload.datos || [];
 }
 
 async function getRoles(token: string): Promise<Role[]> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
-  const response = await fetch(`${API_URL}/rol-usuario/listarRolUsuarios`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    console.error('Failed to fetch roles');
+  try {
+    const rows = await fetchAllPages<any>(`${process.env.NEXT_PUBLIC_API_URL}/rol-usuario/listarRolUsuarios`, token);
+    return rows.map((role) => ({
+      id_rol_usuario: role.id_rol_usuario,
+      nombre_rol: role.nombre || role.nombre_rol,
+      descripcion: role.descripcion,
+    }));
+  } catch (error) {
+    console.error('Failed to fetch roles', error);
     return [];
   }
-  const data: PaginatedApiResponse<any[]> = await response.json();
-  // The backend response for roles has "nombre" but the rest of the app uses "nombre_rol".
-  // We map it here for consistency.
-  const roles = data.payload.datos || [];
-  return roles.map((role) => ({
-    id_rol_usuario: role.id_rol_usuario,
-    nombre_rol: role.nombre || role.nombre_rol,
-    descripcion: role.descripcion,
-  }));
 }
 
 export default async function UsersPage() {

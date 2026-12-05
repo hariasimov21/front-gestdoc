@@ -1,5 +1,6 @@
 
 import { cookies } from 'next/headers';
+import { fetchAllPages } from '@/lib/fetch-all-pages';
 import { redirect } from 'next/navigation';
 import { DocumentsClient } from '@/components/documents/documents-client';
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
@@ -40,47 +41,23 @@ type ApiResponse<T> = {
   payload: T;
 };
 
-type PaginatedApiResponse<T> = {
-  payload: {
-    datos: T;
-  };
-};
-
 async function getDocuments(token: string): Promise<Document[]> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
-  const response = await fetch(`${API_URL}/documento/listarDocumentos`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    console.error('Failed to fetch documents');
+  try {
+    return await fetchAllPages<Document>(`${process.env.NEXT_PUBLIC_API_URL}/documento/listarDocumentos`, token);
+  } catch (error) {
+    console.error('Failed to fetch documents', error);
     return [];
   }
-  
-  const data: PaginatedApiResponse<Document[]> = await response.json();
-  return data.payload.datos || [];
 }
 
 async function getProperties(token: string): Promise<Property[]> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
-  const response = await fetch(`${API_URL}/propiedad/listarPropiedades`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    console.error('Failed to fetch properties');
+  try {
+    const rows = await fetchAllPages<Property>(`${process.env.NEXT_PUBLIC_API_URL}/propiedad/listarPropiedades`, token);
+    return rows.map((p) => ({ id_propiedad: p.id_propiedad, direccion: p.direccion }));
+  } catch (error) {
+    console.error('Failed to fetch properties', error);
     return [];
   }
-  
-  const data: PaginatedApiResponse<Property[]> = await response.json();
-  const properties = data.payload.datos || [];
-  return properties.map(p => ({ id_propiedad: p.id_propiedad, direccion: p.direccion }));
 }
 
 async function getDocumentTypes(token: string): Promise<DocumentType[]> {

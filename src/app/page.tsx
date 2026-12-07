@@ -23,8 +23,8 @@ type SummaryData = {
 };
 
 type PaginatedLeaseResponse = {
-    payload: {
-        datos: any[];
+    payload?: {
+        total?: number;
     }
 }
 
@@ -38,7 +38,7 @@ async function getSummaryData(token: string): Promise<SummaryData> {
       cache: 'no-store',
     });
     if (!response.ok) {
-      console.error('Failed to fetch summary data');
+      console.error(`Failed to fetch summary data (HTTP ${response.status})`);
       return { propiedades_activas: 0, documentos_activos: 0, documentos_por_vencer: 0 };
     }
     const data = await response.json();
@@ -52,19 +52,19 @@ async function getSummaryData(token: string): Promise<SummaryData> {
 async function getActiveLeasesCount(token: string): Promise<number> {
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
   try {
-    const response = await fetch(`${API_URL}/arriendo/getArriendos`, {
+    // Solo se necesita el total de activos que informa la API, no los registros.
+    const response = await fetch(`${API_URL}/arriendo/getArriendos?estado=activos&limite=1`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
       cache: 'no-store',
     });
     if (!response.ok) {
-        console.error('Failed to fetch leases');
+        console.error(`Failed to fetch leases (HTTP ${response.status})`);
         return 0;
     }
     const data: PaginatedLeaseResponse = await response.json();
-    const leases = data.payload?.datos || []; 
-    return leases.filter(lease => lease.activo).length;
+    return data.payload?.total ?? 0;
   } catch (error) {
     console.error('Error fetching leases:', error);
     return 0;

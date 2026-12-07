@@ -1,3 +1,5 @@
+> **Obsoleto.** Especificación inicial de la plantilla Firebase Studio ("AuthFlow"). La URL de la API y el almacenamiento del token ya no corresponden. Documentación vigente: `api-gestdoc/docs/README.md`.
+
 # **App Name**: AuthFlow
 
 ## Core Features:

@@ -3,6 +3,8 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { LocalsClient } from '@/components/locals/locals-client';
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
+import { fetchAllPages } from '@/lib/fetch-all-pages';
+import { fetchPage, readListParams, type PageSearchParams } from '@/lib/pagination';
 
 type Session = {
   nombre: string;
@@ -33,58 +35,17 @@ type Property = {
   rol_propiedad: string;
 };
 
-type PaginatedApiResponse<T> = {
-  payload: {
-    datos: T;
-  };
-};
-
-async function getLocals(token: string): Promise<Local[]> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
-  const localEndpoints = ['/local/listarLocales', '/locales/listarlocales'];
-  const errors: string[] = [];
-
-  for (const endpoint of localEndpoints) {
-    const url = `${API_URL}${endpoint}`;
-    const response = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      cache: 'no-store',
-    });
-
-    if (!response.ok) {
-      errors.push(`${endpoint}: ${response.status}`);
-      continue;
-    }
-
-    const data: PaginatedApiResponse<Local[]> = await response.json();
-    return data.payload.datos || [];
-  }
-
-  console.error(`Failed to fetch locals (${errors.join(', ')})`);
-  return [];
-}
-
 async function getProperties(token: string): Promise<Property[]> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
-  const response = await fetch(`${API_URL}/propiedad/listarPropiedades`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    console.error('Failed to fetch properties');
+  // Catálogo completo: se usa para el selector del formulario y para mostrar la dirección.
+  try {
+    return await fetchAllPages<Property>(`${process.env.NEXT_PUBLIC_API_URL}/propiedad/listarPropiedades`, token);
+  } catch (error) {
+    console.error('Failed to fetch properties', error);
     return [];
   }
-
-  const data: PaginatedApiResponse<Property[]> = await response.json();
-  return data.payload.datos || [];
 }
 
-export default async function LocalsPage() {
+export default async function LocalsPage({ searchParams }: { searchParams: PageSearchParams }) {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get('session')?.value;
   const token = cookieStore.get('auth_token')?.value;
@@ -94,7 +55,11 @@ export default async function LocalsPage() {
   }
 
   const user: Session = JSON.parse(sessionCookie);
-  const [locals, properties] = await Promise.all([getLocals(token), getProperties(token)]);
+  const params = readListParams(await searchParams);
+  const [{ datos: locals, pagination }, properties] = await Promise.all([
+    fetchPage<Local>(`${process.env.NEXT_PUBLIC_API_URL}/locales/listarlocales`, token, params, '/locales'),
+    getProperties(token),
+  ]);
 
   return (
     <DashboardLayout
@@ -102,7 +67,7 @@ export default async function LocalsPage() {
       title="Gestión de Locales"
       description="Administra los locales del sistema."
     >
-      <LocalsClient data={locals} properties={properties} />
+      <LocalsClient data={locals} pagination={pagination} properties={properties} />
     </DashboardLayout>
   );
 }

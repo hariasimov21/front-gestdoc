@@ -29,12 +29,16 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { Card } from "./card"
+import { ServerPagination } from "./server-pagination"
+import type { PaginationInfo } from "@/lib/pagination"
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
   data: TData[]
   highlightedRowId?: string | null
   rowIdKey?: keyof TData
+  /** Paginación hecha por la API: se muestran todas las filas recibidas y los controles cambian ?pagina=. */
+  pagination?: PaginationInfo
 }
 
 export function DataTable<TData, TValue>({
@@ -42,12 +46,13 @@ export function DataTable<TData, TValue>({
   data,
   highlightedRowId,
   rowIdKey,
+  pagination,
 }: DataTableProps<TData, TValue>) {
   const table = useReactTable({
     data,
     columns,
     getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
+    ...(pagination ? {} : { getPaginationRowModel: getPaginationRowModel() }),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
   });
@@ -107,7 +112,7 @@ export function DataTable<TData, TValue>({
             No se encontraron resultados.
           </div>
         )}
-        <DataTablePagination table={table} />
+        {pagination ? <ServerPagination {...pagination} /> : <DataTablePagination table={table} />}
       </div>
     );
   }
@@ -165,7 +170,7 @@ export function DataTable<TData, TValue>({
           </TableBody>
         </Table>
       </div>
-      <DataTablePagination table={table} />
+      {pagination ? <ServerPagination {...pagination} /> : <DataTablePagination table={table} />}
     </div>
   )
 }

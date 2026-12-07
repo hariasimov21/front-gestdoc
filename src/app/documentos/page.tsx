@@ -3,6 +3,8 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { DocumentsClient } from '@/components/documents/documents-client';
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
+import { fetchAllPages } from '@/lib/fetch-all-pages';
+import { fetchPage, readListParams, type PageSearchParams } from '@/lib/pagination';
 
 type Session = {
   nombre: string;
@@ -40,47 +42,15 @@ type ApiResponse<T> = {
   payload: T;
 };
 
-type PaginatedApiResponse<T> = {
-  payload: {
-    datos: T;
-  };
-};
-
-async function getDocuments(token: string): Promise<Document[]> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
-  const response = await fetch(`${API_URL}/documento/listarDocumentos`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    console.error('Failed to fetch documents');
-    return [];
-  }
-  
-  const data: PaginatedApiResponse<Document[]> = await response.json();
-  return data.payload.datos || [];
-}
-
 async function getProperties(token: string): Promise<Property[]> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
-  const response = await fetch(`${API_URL}/propiedad/listarPropiedades`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    console.error('Failed to fetch properties');
+  // Catálogo completo: se usa para el selector del formulario y para mostrar la dirección.
+  try {
+    const properties = await fetchAllPages<Property>(`${process.env.NEXT_PUBLIC_API_URL}/propiedad/listarPropiedades`, token);
+    return properties.map(p => ({ id_propiedad: p.id_propiedad, direccion: p.direccion }));
+  } catch (error) {
+    console.error('Failed to fetch properties', error);
     return [];
   }
-  
-  const data: PaginatedApiResponse<Property[]> = await response.json();
-  const properties = data.payload.datos || [];
-  return properties.map(p => ({ id_propiedad: p.id_propiedad, direccion: p.direccion }));
 }
 
 async function getDocumentTypes(token: string): Promise<DocumentType[]> {
@@ -103,7 +73,7 @@ async function getDocumentTypes(token: string): Promise<DocumentType[]> {
 }
 
 
-export default async function DocumentsPage() {
+export default async function DocumentsPage({ searchParams }: { searchParams: PageSearchParams }) {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get('session')?.value;
   const token = cookieStore.get('auth_token')?.value;
@@ -113,9 +83,12 @@ export default async function DocumentsPage() {
   }
 
   const user: Session = JSON.parse(sessionCookie);
-  const documents = await getDocuments(token);
-  const properties = await getProperties(token);
-  const documentTypes = await getDocumentTypes(token);
+  const params = readListParams(await searchParams);
+  const [{ datos: documents, pagination }, properties, documentTypes] = await Promise.all([
+    fetchPage<Document>(`${process.env.NEXT_PUBLIC_API_URL}/documento/listarDocumentos`, token, params, '/documentos'),
+    getProperties(token),
+    getDocumentTypes(token),
+  ]);
 
   const formattedDocuments = documents.map(doc => {
     const property = properties.find(p => p.id_propiedad === doc.id_propiedad);
@@ -134,7 +107,7 @@ export default async function DocumentsPage() {
       title="Gestión de Documentos"
       description="Administra los documentos del sistema."
     >
-      <DocumentsClient data={formattedDocuments} properties={properties} documentTypes={documentTypes} />
+      <DocumentsClient data={formattedDocuments} pagination={pagination} properties={properties} documentTypes={documentTypes} />
     </DashboardLayout>
   );
 }

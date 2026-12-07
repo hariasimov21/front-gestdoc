@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { UserSocietyClient } from '@/components/user-society/user-society-client';
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
+import { fetchAllPages } from '@/lib/fetch-all-pages';
 
 type Session = {
   nombre: string;
@@ -38,20 +39,8 @@ type ApiResponse<T> = {
 async function getUsers(token: string): Promise<User[]> {
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
   try {
-    const response = await fetch(`${API_URL}/usuario/listarUsuarios`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      cache: 'no-store',
-    });
-
-    if (!response.ok) {
-      console.error('Failed to fetch users:', await response.text());
-      return [];
-    }
-    const data: ApiResponse<any[]> = await response.json();
-    
-    const users = data.payload?.datos || [];
+    // Catálogo completo para el selector (la API pagina de a 10 por defecto).
+    const users = await fetchAllPages<any>(`${API_URL}/usuario/listarUsuarios`, token);
     return users.map(user => ({ id_usuario: user.id_usuario, nombre: user.nombre }));
 
   } catch (error) {
@@ -64,20 +53,8 @@ async function getUsers(token: string): Promise<User[]> {
 async function getSocieties(token: string): Promise<Society[]> {
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
   try {
-    const response = await fetch(`${API_URL}/sociedad/listarSociedades`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      cache: 'no-store',
-    });
-
-    if (!response.ok) {
-      console.error('Failed to fetch societies:', await response.text());
-      return [];
-    }
-    
-    const data: { payload: { datos: RawSociety[] } } = await response.json();
-    const societies = data.payload?.datos || [];
+    // Catálogo completo para el selector (la API pagina de a 10 por defecto).
+    const societies = await fetchAllPages<RawSociety>(`${API_URL}/sociedad/listarSociedades`, token);
     return societies.map((society) => ({
       id_sociedad: society.id_sociedad,
       nombre: society.nombre_sociedad,

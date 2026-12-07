@@ -1,4 +1,5 @@
 import { fetchAllPages } from '@/lib/fetch-all-pages';
+import { fetchPage, readListParams, type PageSearchParams } from '@/lib/pagination';
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -41,10 +42,9 @@ type LeaseFromApi = {
     activo: boolean;
 };
 
-async function getLeases(token: string): Promise<LeaseFromApi[]> {
-  return fetchAllPages(`${process.env.NEXT_PUBLIC_API_URL}/arriendo/getArriendos?estado=todos`, token);
-}
+const ESTADOS = ['activos', 'inactivos', 'todos'];
 
+// Catálogos completos para los selectores del formulario.
 async function getTenants(token: string): Promise<Tenant[]> {
   return fetchAllPages(`${process.env.NEXT_PUBLIC_API_URL}/arrendatario/listarArrendatarios`, token);
 }
@@ -57,7 +57,7 @@ async function getProperties(token: string): Promise<Property[]> {
   return fetchAllPages(`${process.env.NEXT_PUBLIC_API_URL}/propiedad/listarPropiedades`, token);
 }
 
-export default async function LeasesPage() {
+export default async function LeasesPage({ searchParams }: { searchParams: PageSearchParams }) {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get('session')?.value;
   const token = cookieStore.get('auth_token')?.value;
@@ -67,8 +67,18 @@ export default async function LeasesPage() {
   }
 
   const user: Session = JSON.parse(sessionCookie);
-  const [leases, tenants, locals, properties] = await Promise.all([
-      getLeases(token),
+  const rawParams = await searchParams;
+  const params = readListParams(rawParams);
+  const estado = typeof rawParams.estado === 'string' && ESTADOS.includes(rawParams.estado) ? rawParams.estado : 'activos';
+  const highlight = typeof rawParams.highlight === 'string' && /^\d+$/.test(rawParams.highlight) ? rawParams.highlight : '';
+  // Enlace con ?highlight=ID sin página explícita: la API devuelve la página que contiene ese arriendo.
+  const irA = highlight && rawParams.pagina === undefined ? highlight : '';
+
+  const [{ datos: leases, pagination }, tenants, locals, properties] = await Promise.all([
+      fetchPage<LeaseFromApi>(
+        `${process.env.NEXT_PUBLIC_API_URL}/arriendo/getArriendos`, token, params, '/arriendos',
+        { estado, ir_a: irA }, { estado: estado === 'activos' ? '' : estado },
+      ),
       getTenants(token), // Still needed for the form
       getLocals(token), // Still needed for the form
       getProperties(token),
@@ -90,7 +100,7 @@ export default async function LeasesPage() {
       title="Gestión de Arriendos"
       description="Administra los arriendos del sistema."
     >
-      <LeasesClient data={formattedLeases} tenants={tenants} locals={locals} properties={properties} />
+      <LeasesClient data={formattedLeases} pagination={pagination} tenants={tenants} locals={locals} properties={properties} />
     </DashboardLayout>
   );
 }

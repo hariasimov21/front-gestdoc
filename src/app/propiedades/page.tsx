@@ -3,6 +3,8 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { PropertiesClient } from '@/components/properties/properties-client';
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
+import { fetchAllPages } from '@/lib/fetch-all-pages';
+import { fetchPage, readListParams, type PageSearchParams } from '@/lib/pagination';
 
 type Session = {
   nombre: string;
@@ -33,55 +35,20 @@ type RawSociety = {
   nombre_sociedad: string;
 }
 
-type PaginatedApiResponse<T> = {
-  payload: {
-    datos: T;
-  };
-};
-
-async function getProperties(token: string): Promise<Property[]> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
-  const response = await fetch(`${API_URL}/propiedad/listarPropiedades`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    console.error('Failed to fetch properties');
-    return [];
-  }
-  
-  const data: PaginatedApiResponse<Property[]> = await response.json();
-  return data.payload.datos || [];
-}
-
 async function getSocieties(token: string): Promise<Society[]> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
-  const response = await fetch(`${API_URL}/sociedad/listarSociedades`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    console.error('Failed to fetch societies');
+  // Catálogo completo: se usa para el selector del formulario y para mostrar el nombre.
+  try {
+    const societies = await fetchAllPages<RawSociety>(`${process.env.NEXT_PUBLIC_API_URL}/sociedad/listarSociedades`, token);
+    // The backend response has "nombre_sociedad" but the rest of the app uses "nombre".
+    return societies.map((society) => ({ id_sociedad: society.id_sociedad, nombre: society.nombre_sociedad }));
+  } catch (error) {
+    console.error('Failed to fetch societies', error);
     return [];
   }
-  
-  const data: PaginatedApiResponse<RawSociety[]> = await response.json();
-  // The backend response has "nombre_sociedad" but the rest of the app uses "nombre".
-  // We map it here for consistency.
-  return data.payload.datos.map((society) => ({
-    id_sociedad: society.id_sociedad,
-    nombre: society.nombre_sociedad,
-  }));
 }
 
 
-export default async function PropertiesPage() {
+export default async function PropertiesPage({ searchParams }: { searchParams: PageSearchParams }) {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get('session')?.value;
   const token = cookieStore.get('auth_token')?.value;
@@ -91,8 +58,11 @@ export default async function PropertiesPage() {
   }
 
   const user: Session = JSON.parse(sessionCookie);
-  const properties = await getProperties(token);
-  const societies = await getSocieties(token);
+  const params = readListParams(await searchParams);
+  const [{ datos: properties, pagination }, societies] = await Promise.all([
+    fetchPage<Property>(`${process.env.NEXT_PUBLIC_API_URL}/propiedad/listarPropiedades`, token, params, '/propiedades'),
+    getSocieties(token),
+  ]);
 
   const formattedProperties = properties.map(prop => {
     const society = societies.find(s => s.id_sociedad === prop.id_sociedad);
@@ -108,7 +78,7 @@ export default async function PropertiesPage() {
       title="Gestión de Propiedades"
       description="Administra las propiedades del sistema."
     >
-      <PropertiesClient data={formattedProperties} societies={societies} />
+      <PropertiesClient data={formattedProperties} pagination={pagination} societies={societies} />
     </DashboardLayout>
   );
 }

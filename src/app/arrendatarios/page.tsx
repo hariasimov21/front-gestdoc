@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { TenantsClient } from '@/components/tenants/tenants-client';
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
+import { fetchPage, readListParams, type PageSearchParams } from '@/lib/pagination';
 
 type Session = {
   nombre: string;
@@ -22,32 +23,7 @@ type Tenant = {
   rut_arrendatario: string;
 };
 
-type ApiResponse = {
-  payload: {
-    datos: Tenant[];
-  };
-};
-
-async function getTenants(token: string): Promise<Tenant[]> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
-  // Fetch all tenants by not sending pagination params for now
-  const response = await fetch(`${API_URL}/arrendatario/listarArrendatarios`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    console.error('Failed to fetch tenants');
-    return [];
-  }
-  
-  const data: ApiResponse = await response.json();
-  return data.payload.datos || [];
-}
-
-export default async function TenantsPage() {
+export default async function TenantsPage({ searchParams }: { searchParams: PageSearchParams }) {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get('session')?.value;
   const token = cookieStore.get('auth_token')?.value;
@@ -57,7 +33,10 @@ export default async function TenantsPage() {
   }
 
   const user: Session = JSON.parse(sessionCookie);
-  const tenants = await getTenants(token);
+  const params = readListParams(await searchParams);
+  const { datos: tenants, pagination } = await fetchPage<Tenant>(
+    `${process.env.NEXT_PUBLIC_API_URL}/arrendatario/listarArrendatarios`, token, params, '/arrendatarios',
+  );
 
   return (
     <DashboardLayout 
@@ -65,7 +44,7 @@ export default async function TenantsPage() {
       title="Gestión de Arrendatarios"
       description="Administra los arrendatarios del sistema."
     >
-      <TenantsClient data={tenants} />
+      <TenantsClient data={tenants} pagination={pagination} />
     </DashboardLayout>
   );
 }

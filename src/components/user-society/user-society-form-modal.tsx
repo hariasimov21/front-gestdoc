@@ -26,7 +26,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
-import { createAssociation } from '@/app/user-society/actions';
+import { createAssociation } from '@/app/usuario-sociedad/actions';
 import { Combobox } from '../ui/combobox';
 
 type User = {

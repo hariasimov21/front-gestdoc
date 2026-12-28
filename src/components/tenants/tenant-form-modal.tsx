@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { createTenant, updateTenant } from '@/app/tenants/actions';
+import { createTenant, updateTenant } from '@/app/arrendatarios/actions';
 import { TenantColumn } from './columns';
 
 const formSchema = z.object({

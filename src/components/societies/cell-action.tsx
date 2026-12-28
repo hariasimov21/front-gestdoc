@@ -25,7 +25,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { SocietyFormModal } from './society-form-modal';
 import { SocietyColumn } from './columns';
-import { deleteSociety } from '@/app/societies/actions';
+import { deleteSociety } from '@/app/sociedades/actions';
 
 interface CellActionProps {
   data: SocietyColumn;

@@ -28,7 +28,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
-import { createUser, updateUser } from '@/app/users/actions';
+import { createUser, updateUser } from '@/app/usuarios/actions';
 import { UserColumn } from './columns';
 
 const createFormSchema = z.object({

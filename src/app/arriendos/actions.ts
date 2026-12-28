@@ -10,7 +10,6 @@ const API_URL = `${API_BASE_URL}/arriendo`;
 
 function refreshLeases() {
   revalidatePath('/arriendos');
-  revalidatePath('/leases');
   revalidatePath('/pagos');
   revalidatePath('/');
 }

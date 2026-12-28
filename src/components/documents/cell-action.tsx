@@ -24,7 +24,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { DocumentFormModal } from './document-form-modal';
 import { DocumentColumn } from './columns';
-import { inactivateDocument } from '@/app/documents/actions';
+import { inactivateDocument } from '@/app/documentos/actions';
 import { DocumentPreviewModal } from './document-preview-modal';
 
 type Property = {

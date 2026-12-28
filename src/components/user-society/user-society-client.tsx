@@ -8,7 +8,7 @@ import { UserSocietyFormModal } from './user-society-form-modal';
 import { useToast } from '@/hooks/use-toast';
 import { DataTable } from '../ui/data-table';
 import { columns, AssociatedUser } from './columns';
-import { deleteAssociation, getUsersForSociety } from '@/app/user-society/actions';
+import { deleteAssociation, getUsersForSociety } from '@/app/usuario-sociedad/actions';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Combobox } from '../ui/combobox';
 

@@ -14,7 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import { updateProfile } from '@/app/profile/actions';
+import { updateProfile } from '@/app/perfil/actions';
 
 type User = {
   id_usuario: number;

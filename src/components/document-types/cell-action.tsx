@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { DocumentTypeColumn } from './columns';
-import { deleteDocumentType } from '@/app/document-types/actions';
+import { deleteDocumentType } from '@/app/tipos-de-documento/actions';
 
 interface CellActionProps {
   data: DocumentTypeColumn;

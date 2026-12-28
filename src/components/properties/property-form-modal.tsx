@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { createProperty, updateProperty } from '@/app/properties/actions';
+import { createProperty, updateProperty } from '@/app/propiedades/actions';
 import { PropertyColumn } from './columns';
 import { Textarea } from '../ui/textarea';
 import { Combobox } from '../ui/combobox';

@@ -29,7 +29,6 @@ export async function confirmDocumentUpload(token: string): Promise<{success: tr
   try {
     await request('confirmar', { token });
     revalidatePath('/documentos');
-    revalidatePath('/documents');
     revalidatePath('/propiedades');
     revalidatePath('/locales');
     return { success: true };

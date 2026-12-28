@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { createSociety, updateSociety } from '@/app/societies/actions';
+import { createSociety, updateSociety } from '@/app/sociedades/actions';
 import { SocietyColumn } from './columns';
 
 const formSchema = z.object({

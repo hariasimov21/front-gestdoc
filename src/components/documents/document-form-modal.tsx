@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useRouter } from 'next/navigation';
-import { authorizeDocumentUpload, confirmDocumentUpload } from '@/app/documents/direct-upload';
+import { authorizeDocumentUpload, confirmDocumentUpload } from '@/app/documentos/direct-upload';
 import { Loader2, FileUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format, parseISO, isValid } from 'date-fns';
@@ -30,7 +30,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '../ui/combobox';
-import { updateDocument } from '@/app/documents/actions';
+import { updateDocument } from '@/app/documentos/actions';
 import { DocumentColumn } from './columns';
 
 type Property = {

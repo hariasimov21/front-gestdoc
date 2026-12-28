@@ -13,7 +13,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { getSignedUrlForDocument } from '@/app/documents/actions';
+import { getSignedUrlForDocument } from '@/app/documentos/actions';
 import { DocumentColumn } from './columns';
 
 interface DocumentPreviewModalProps {

@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { getSignedUrlsForProperty } from '@/app/properties/actions';
+import { getSignedUrlsForProperty } from '@/app/propiedades/actions';
 import { PropertyColumn } from './columns';
 import { format } from 'date-fns';
 import { ScrollArea } from '../ui/scroll-area';

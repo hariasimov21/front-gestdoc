@@ -25,7 +25,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { PropertyFormModal } from './property-form-modal';
 import { PropertyColumn } from './columns';
-import { deleteProperty } from '@/app/properties/actions';
+import { deleteProperty } from '@/app/propiedades/actions';
 import { DocumentViewerModal } from './document-viewer-modal';
 
 type Society = {

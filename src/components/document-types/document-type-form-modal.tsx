@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { createDocumentType } from '@/app/document-types/actions';
+import { createDocumentType } from '@/app/tipos-de-documento/actions';
 
 const formSchema = z.object({
   nombre_tipo_documento: z.string().min(1, 'El nombre del tipo de documento es requerido.'),

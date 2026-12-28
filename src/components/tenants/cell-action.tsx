@@ -25,7 +25,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { TenantFormModal } from './tenant-form-modal';
 import { TenantColumn } from './columns';
-import { deleteTenant } from '@/app/tenants/actions';
+import { deleteTenant } from '@/app/arrendatarios/actions';
 
 interface CellActionProps {
   data: TenantColumn;

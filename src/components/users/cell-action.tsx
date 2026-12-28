@@ -25,7 +25,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { UserFormModal } from './user-form-modal';
 import { UserColumn } from './columns';
-import { deleteUser } from '@/app/users/actions';
+import { deleteUser } from '@/app/usuarios/actions';
 
 interface CellActionProps {
   data: UserColumn;

@@ -32,7 +32,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const isPublicPath = pathname === '/ingresar' || pathname === '/login';
+  const isPublicPath = pathname === '/ingresar';
 
   // La cookie dura más que el JWT (2 h): un token vencido equivale a no tener sesión.
   const expired = Boolean(rawToken) && tokenExpired(rawToken!);

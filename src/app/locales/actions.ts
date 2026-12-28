@@ -58,7 +58,6 @@ export async function createLocal(prevState: { error?: string }, formData: FormD
 
     revalidatePath('/locales');
     revalidatePath('/arriendos');
-    revalidatePath('/leases');
     return { success: true };
   } catch (error) {
     console.error(error);
@@ -98,7 +97,6 @@ export async function updateLocal(id_local: number, prevState: { error?: string 
 
     revalidatePath('/locales');
     revalidatePath('/arriendos');
-    revalidatePath('/leases');
     return { success: true };
   } catch (error) {
     console.error(error);
@@ -124,7 +122,6 @@ export async function deleteLocal(id_local: number) {
 
     revalidatePath('/locales');
     revalidatePath('/arriendos');
-    revalidatePath('/leases');
     return { success: true };
   } catch (error) {
     console.error(error);

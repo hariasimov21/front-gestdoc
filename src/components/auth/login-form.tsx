@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { login } from '@/app/login/actions';
+import { login } from '@/app/ingresar/actions';
 
 const formSchema = z.object({
   email_usuario: z.string().email({ message: 'Por favor, introduce un email válido.' }),

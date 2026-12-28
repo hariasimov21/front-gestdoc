@@ -129,18 +129,28 @@ export async function deleteLocal(id_local: number) {
   }
 }
 
-export async function getSignedUrlsForLocal(id_local: number) {
+/**
+ * Los documentos se asocian a la propiedad, no al local: el visor de Locales
+ * muestra los documentos activos de la propiedad a la que pertenece el local.
+ * La API responde 404 cuando la propiedad no tiene documentos; se trata como lista vacía.
+ */
+export async function getSignedUrlsForLocalProperty(id_propiedad: number) {
   try {
     const token = await getAuthToken();
-    const response = await fetch(`${API_BASE_URL}/storage/urls-firmadas/local/${id_local}`, {
+    const response = await fetch(`${API_BASE_URL}/storage/urls-firmadas/propiedad/${id_propiedad}`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`,
       },
+      cache: 'no-store',
     });
 
+    if (response.status === 404) {
+      return { success: true, payload: [] };
+    }
+
     if (!response.ok) {
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       const errorMessage = Array.isArray(data.message) ? data.message.join(', ') : data.message;
       return { error: errorMessage || 'Error al obtener los documentos.' };
     }

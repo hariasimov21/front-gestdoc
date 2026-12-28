@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { getSignedUrlsForLocal } from '@/app/locales/actions';
+import { getSignedUrlsForLocalProperty } from '@/app/locales/actions';
 import { LocalColumn } from './columns';
 import { format } from 'date-fns';
 import { ScrollArea } from '../ui/scroll-area';
@@ -52,7 +52,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
         setError(null);
         setDocuments([]);
         setSelectedDocument(null);
-        const result = await getSignedUrlsForLocal(local.id_local);
+        const result = await getSignedUrlsForLocalProperty(local.id_propiedad);
         if (result.error) {
           setError(result.error);
           toast({
@@ -72,7 +72,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
 
       fetchDocuments();
     }
-  }, [isOpen, local.id_local, toast]);
+  }, [isOpen, local.id_propiedad, toast]);
 
   const handleSelectDocument = (doc: DocumentWithSignedUrl) => {
     setSelectedDocument(doc);
@@ -84,7 +84,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
         <DialogHeader className="p-4 pb-0">
           <DialogTitle>Visor de Documentos</DialogTitle>
           <DialogDescription>
-            Local: <span className="font-semibold">{local.nombre_local}</span>
+            Local: <span className="font-semibold">{local.nombre_local}</span>. Se muestran los documentos de la propiedad a la que pertenece.
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 px-4 flex-1 min-h-0">
@@ -110,7 +110,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
                 {!loading && !error && documents.length === 0 && (
                   <div className="flex flex-col items-center justify-center h-full text-muted-foreground p-4 text-center">
                     <FileText className="h-8 w-8 mb-2" />
-                    <p>No se encontraron documentos.</p>
+                    <p>La propiedad de este local no tiene documentos activos.</p>
                   </div>
                 )}
                 {!loading && !error && documents.length > 0 && (
